@@ -1,7 +1,7 @@
 {
   "ic-gateway": {
-    "url": "https://api.github.com/repos/dfinity/ic-gateway/releases/assets/880958263",
-    "sha256": "747db32ff8402ee63d2309d492ff6c035405cc1b32f59a82eaf7fb7211e242bd"
+    "url": "https://api.github.com/repos/dfinity/ic-gateway/releases/assets/895671153",
+    "sha256": "6ff70940378260c97b3d2d8bd7c3f4443a55b0ce2790081103d7c1c8a493ff97"
   },
   "ic-http-lb": {
     "url": "https://api.github.com/repos/dfinity/ic-http-lb/releases/assets/878920678",
