@@ -4,8 +4,8 @@
     "sha256": "6ff70940378260c97b3d2d8bd7c3f4443a55b0ce2790081103d7c1c8a493ff97"
   },
   "ic-http-lb": {
-    "url": "https://api.github.com/repos/dfinity/ic-http-lb/releases/assets/878920678",
-    "sha256": "b9bda4ec32ded184bf10bb904c314d35ef8ec2a08b3d84578a4abb3cc9a12152"
+    "url": "https://api.github.com/repos/dfinity/ic-http-lb/releases/assets/901369754",
+    "sha256": "f468b2513e7b78a88ce32322080e403b464ce8059fe072e3b92fc3aeb42ea84a"
   },
   "sev-snp-measure": {
     "url": "git+https://github.com/virtee/sev-snp-measure.git@5b6a79e86641a7ca1a377ba1848d1dcdc2498494"
