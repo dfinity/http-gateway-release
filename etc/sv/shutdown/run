@@ -1,0 +1,63 @@
+#!/bin/sh
+
+# Shuts the VM down when its power button is pressed, which is how the host asks for it
+# (e.g. QEMU's system_powerdown): the services are told to stop and are given the time
+# to finish their work, then the VM is powered off.
+# The host can otherwise only kill the VM along with everything that is in flight.
+
+# The services that are stopped, the rest of them just go down with the VM
+SERVICES='/etc/sv/ic-gateway /etc/sv/ic-http-lb'
+
+# For how many seconds to wait for them to stop, the ones that still run after that are killed
+TIMEOUT=60
+if [ -f /mnt/shutdown_timeout ]; then
+    TIMEOUT=$(cat /mnt/shutdown_timeout)
+fi
+
+case "$TIMEOUT" in
+    '' | *[!0-9]*)
+        echo "shutdown: incorrect timeout '$TIMEOUT', using 60s"
+        TIMEOUT=60
+        ;;
+esac
+
+# Find the input device of the power button, it's created by the button & evdev kernel modules
+DEV=''
+for d in /sys/class/input/event*; do
+    if [ "$(cat "$d/device/name" 2>/dev/null)" = 'Power Button' ]; then
+        DEV="/dev/input/${d##*/}"
+        break
+    fi
+done
+
+if [ -z "$DEV" ]; then
+    echo 'shutdown: the power button is not found, the VM can only be killed'
+    sleep 86400
+    exit
+fi
+
+echo "shutdown: waiting for the power button ($DEV), the services have ${TIMEOUT}s to stop"
+
+# The device reports nothing but this button, so wait for any event from it.
+# Don't shut down if it can't be read.
+if ! dd if="$DEV" of=/dev/null bs=4096 count=1 2>/dev/null; then
+    echo "shutdown: unable to read $DEV"
+    sleep 60
+    exit
+fi
+
+echo 'shutdown: the power button is pressed, stopping the services'
+# shellcheck disable=SC2086
+sv -w "$TIMEOUT" force-stop $SERVICES
+
+# Let the last of their logs get to the console
+sleep 2
+
+sync
+umount -r /mnt 2>/dev/null
+
+echo 'shutdown: powering off'
+echo o > /proc/sysrq-trigger
+
+# The power off isn't immediate
+sleep 60

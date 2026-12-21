@@ -85,7 +85,7 @@ RUN \
   KVER=$(ls /usr/lib/modules) && \
   KDIR="/usr/lib/modules/${KVER}/kernel" && \
   modprobe -S "${KVER}" --show-depends -a \
-  virtio_net virtio_scsi sd_mod sev-guest vfat isofs udf \
+  virtio_net virtio_scsi sd_mod sev-guest button evdev vfat isofs udf \
   $(find "${KDIR}/net/netfilter" "${KDIR}/net/ipv4" "${KDIR}/net/ipv6" "${KDIR}/net/sched" "${KDIR}/net/core" \
   "${KDIR}/crypto" "${KDIR}/lib" "${KDIR}/arch" "${KDIR}/fs/nls" -name '*.ko*' | sed -e 's|.*/||' -e 's|\.ko.*||') \
   > /tmp/modules.dep && \
