@@ -5,8 +5,9 @@ mkdir /dev/pts && mount -t devpts devpts /dev/pts
 mount -t proc proc /proc
 mount -t sysfs sysfs /sys
 
-# Load kernel modules (Debian kernel ships these drivers as modules)
-modprobe -a virtio_net virtio_scsi sd_mod
+# Load kernel modules (Debian kernel ships these drivers as modules).
+# button & evdev provide the power button that the host presses to shut the VM down (see /etc/sv/shutdown).
+modprobe -a virtio_net virtio_scsi sd_mod button evdev
 
 # The SEV-SNP guest device only exists when running under SEV-SNP
 if [ -d /sys/devices/platform/sev-guest ]; then
@@ -21,6 +22,9 @@ mnts=("/dev/sda /mnt")
 # /mnt/networking   networking configuration
 # /mnt/nftables     nftables definitions
 # /mnt/sshd         sshd authorized keys and host keys (optional, generated if missing)
+#
+# /mnt/hostname          hostname (optional)
+# /mnt/shutdown_timeout  for how many seconds the services may stop when the VM is shut down (optional, 60 by default)
 
 # Configure network (local)
 ip link set lo up
