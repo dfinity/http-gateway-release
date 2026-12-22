@@ -83,6 +83,10 @@ initramfs: clean guest-dependencies rootfs
 		cd .. \
 	'
 
+# Boots the image in QEMU and checks that it works, see the script for what it covers and needs
+boot-test:
+	python3 test/boot-test.py --kernel $(DEPS_DIR)/vmlinuz --initrd $(INITRAMFS)
+
 pip-sev-snp-measure:
 	@pip install $(shell jq '.["sev-snp-measure"].url' refs.json) >/dev/null 2>&1
 

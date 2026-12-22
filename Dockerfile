@@ -1,9 +1,9 @@
 # syntax=docker/dockerfile:1
 
-# https://snapshot.debian.org/archive/debian/20261101T204059Z/
-ARG SNAPSHOT=20261101T204059Z
+# https://snapshot.debian.org/archive/debian/20261222T083242Z/
+ARG SNAPSHOT=20261222T083242Z
 
-FROM debian:trixie-20261027-slim AS base
+FROM debian:trixie-20261218-slim AS base
 
 ENV DEBIAN_FRONTEND=noninteractive
 
@@ -31,9 +31,9 @@ COPY bin/node_exporter /node_exporter
 RUN strip /node_exporter
 
 
-# OVMF built for AMD SEV-SNP is only packaged since Debian Forky (which isn't stable as of November 2026).
+# OVMF built for AMD SEV-SNP is only packaged since Debian Forky (which isn't stable as of December 2026).
 
-FROM debian:forky-20261027-slim AS ovmf
+FROM debian:forky-20261218-slim AS ovmf
 
 ARG SNAPSHOT
 
@@ -126,31 +126,35 @@ COPY --from=ovmf /usr/share/ovmf/OVMF.amdsev.fd /boot/OVMF.fd
 
 # crowdsec
 
-RUN curl -fsSL -o crowdsec-firewall-bouncer-linux-amd64.tgz https://github.com/crowdsecurity/cs-firewall-bouncer/releases/download/v0.0.31/crowdsec-firewall-bouncer-linux-amd64.tgz && \
-  echo "e4f6ed09fd9ce74117c2bc3db950326304cc741e1f6f532583d35b73a42dbad9  crowdsec-firewall-bouncer-linux-amd64.tgz" | sha256sum -c && \
+RUN curl -fsSL -o crowdsec-firewall-bouncer-linux-amd64.tgz https://github.com/crowdsecurity/cs-firewall-bouncer/releases/download/v0.0.38/crowdsec-firewall-bouncer-linux-amd64.tgz && \
+  echo "3cb7ca302438ede690849218d585dee6cbba7915982f79f3dd45024a9eced31e  crowdsec-firewall-bouncer-linux-amd64.tgz" | sha256sum -c && \
   tar xzf crowdsec-firewall-bouncer-linux-amd64.tgz && \
-  cp crowdsec-firewall-bouncer-v0.0.31/crowdsec-firewall-bouncer /usr/bin/crowdsec-firewall-bouncer && \
-  rm -rf crowdsec-firewall-bouncer-linux-amd64.tgz crowdsec-firewall-bouncer-v0.0.31
+  cp crowdsec-firewall-bouncer-v0.0.38/crowdsec-firewall-bouncer /usr/bin/crowdsec-firewall-bouncer && \
+  rm -rf crowdsec-firewall-bouncer-linux-amd64.tgz crowdsec-firewall-bouncer-v0.0.38
 
+
+# The files below are copied with --chmod=u=rwX,go=rX: 755 for the executables and the directories, 644 for the rest.
+# Git only tracks the executable bit, without this the other bits depend on the umask that the repository
+# was checked out with, and so does the hash of the image.
 
 # firewall
 
-COPY etc/crowdsec /etc/crowdsec
-COPY etc/nftables.conf /etc/nftables.conf
+COPY --chmod=u=rwX,go=rX etc/crowdsec /etc/crowdsec
+COPY --chmod=u=rwX,go=rX etc/nftables.conf /etc/nftables.conf
 
 
 # network tweaks
-COPY etc/sysctl.d /etc/sysctl.d
+COPY --chmod=u=rwX,go=rX etc/sysctl.d /etc/sysctl.d
 
 
 # service definitions (runit)
 
-COPY etc/sv /etc/sv
+COPY --chmod=u=rwX,go=rX etc/sv /etc/sv
 
 # misc
-COPY etc/hosts /etc/hosts
-COPY etc/resolv.conf /etc/resolv.conf
-COPY etc/chrony/chrony.conf /etc/chrony/chrony.conf
+COPY --chmod=u=rwX,go=rX etc/hosts /etc/hosts
+COPY --chmod=u=rwX,go=rX etc/resolv.conf /etc/resolv.conf
+COPY --chmod=u=rwX,go=rX etc/chrony/chrony.conf /etc/chrony/chrony.conf
 
 # init
 
