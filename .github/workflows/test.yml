@@ -1,0 +1,38 @@
+name: Test
+
+on:
+  workflow_dispatch:
+  pull_request:
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces the run of the previous one
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  boot-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+
+      - name: Create initramfs
+        run: make initramfs
+
+      - name: Boot test
+        uses: ./.github/actions/boot-test
+
+      # What a release of this commit would consist of
+      - name: Summarize the artifacts
+        run: |
+          {
+            echo '| Artifact | Checksum |'
+            echo '| ------------- | ------------- |'
+            echo "| initramfs.cpio.xz | \`$(sha256sum initramfs.cpio.xz | cut -d' ' -f1)\` |"
+            echo "| OVMF.fd | \`$(sha256sum deps/OVMF.fd | cut -d' ' -f1)\` |"
+            echo "| vmlinuz | \`$(sha256sum deps/vmlinuz | cut -d' ' -f1)\` |"
+            echo "| SEV_SNP_MEASUREMENT | \`$(make sev-snp-measure)\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
