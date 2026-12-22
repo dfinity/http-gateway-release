@@ -11,6 +11,8 @@ api_key: {CROWDSEC_API_KEY}
 blacklists_ipv4: crowdsec
 blacklists_ipv6: crowdsec6
 
+# The tables are found by name only, the family isn't checked.
+# So the two names have to differ, see /etc/nftables.conf
 nftables:
   ipv4:
     enabled: true
@@ -20,4 +22,4 @@ nftables:
   ipv6:
     enabled: true
     set-only: true
-    table: filter
+    table: filter6
