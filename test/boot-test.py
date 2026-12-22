@@ -69,6 +69,9 @@ CONSOLE_ERRORS = [
     r"^Unknown configuration:",
 ]
 
+# The kernel starts its lines on the console with the time since boot
+KERNEL_LINE = re.compile(r"\[ *\d+\.\d{6}\] .*\n?")
+
 IN_GITHUB = os.environ.get("GITHUB_ACTIONS") == "true"
 
 
@@ -439,16 +442,24 @@ def run_checks(shell, report):
     check_until("the firewall drops what CrowdSec bans (IPv6)", BANS_TIMEOUT, bans("ip6", BANNED_IPV6), show=show)
 
 
-def run_test(work, qemu, report):
-    console_log = work / "console.log"
+def read_console(path):
+    """Returns what the services and what the kernel wrote to the console of the VM.
 
+    The kernel writes a line whenever it has one, also in the middle of a line that a service is
+    writing ("shutdown: poweri[   24.642626] sysrq: Power Off"), so the two are taken apart.
+    """
+    text = path.read_text(errors="replace").replace("\r", "") if path.exists() else ""
+    return KERNEL_LINE.sub("", text), "".join(KERNEL_LINE.findall(text))
+
+
+def run_test(work, qemu, report):
     def console():
-        return console_log.read_text(errors="replace").replace("\r", "") if console_log.exists() else ""
+        return read_console(work / "console.log")
 
     def alive():
         if qemu.poll() is not None:
             raise Failure(f"QEMU exited with code {qemu.returncode}")
-        if "Kernel panic" in console():
+        if "Kernel panic" in console()[1]:
             raise Failure("the kernel panicked")
 
     # QEMU creates its sockets when it starts
@@ -474,12 +485,16 @@ def run_test(work, qemu, report):
     qmp.execute("system_powerdown")
     try:
         qemu.wait(POWER_OFF_TIMEOUT)
-        powered_off = "shutdown: powering off" in console() and "reboot: Power down" in console()
-        report.add("the power button shuts the VM down", powered_off, "the VM went down without its shutdown service")
+        services, kernel = console()
+        # The shutdown service says the first before it powers the VM off, the kernel the second when it does
+        expected = (("shutdown: powering off", services), ("reboot: Power down", kernel))
+        missing = [text for text, log in expected if text not in log]
+        report.add("the power button shuts the VM down", not missing, f"not on the console: {', '.join(missing)}")
     except subprocess.TimeoutExpired:
         report.add("the power button shuts the VM down", False, f"the VM still runs after {POWER_OFF_TIMEOUT}s")
 
-    errors = [line for line in console().splitlines() if any(re.search(p, line) for p in CONSOLE_ERRORS)]
+    lines = "\n".join(console()).splitlines()
+    errors = [line for line in lines if any(re.search(p, line) for p in CONSOLE_ERRORS)]
     report.add("the console shows no errors", not errors, "\n".join(errors))
 
 
