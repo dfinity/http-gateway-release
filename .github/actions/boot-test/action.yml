@@ -1,0 +1,24 @@
+name: Boot test
+description: Boots the image that "make initramfs" has built in QEMU and checks that it works
+
+runs:
+  using: composite
+  steps:
+    # The runners have KVM, but their user may not use it by default.
+    # The test also works without it, QEMU then emulates the CPU, which is slower.
+    - name: Allow the use of KVM
+      shell: bash
+      run: |
+        echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+        sudo udevadm control --reload-rules
+        sudo udevadm trigger --name-match=kvm
+
+    - name: Install QEMU
+      shell: bash
+      run: |
+        sudo apt-get update
+        sudo apt-get install -y --no-install-recommends qemu-system-x86
+
+    - name: Boot the image
+      shell: bash
+      run: make boot-test

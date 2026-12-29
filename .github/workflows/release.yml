@@ -22,6 +22,10 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.IC_HTTP_LB_RELEASE_GH_TOKEN }}
 
+      # An image that fails it isn't released
+      - name: Boot test
+        uses: ./.github/actions/boot-test
+
       - name: Take SEV-SNP measurement
         run: echo "SEV_SNP_MEASUREMENT=$(make sev-snp-measure)" >> $GITHUB_ENV
 
